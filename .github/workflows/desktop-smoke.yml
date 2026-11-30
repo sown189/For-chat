@@ -1,0 +1,46 @@
+name: Desktop smoke test
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop-smoke.yml'
+  workflow_dispatch:
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth scrot python3-tk
+      - run: pip install -r desktop/requirements.txt
+      - run: |
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -c 'touch ~/.Xauthority; python -m py_compile desktop/agent.py; python - <<'"'"'PY'"'"'
+          import sys, time, base64, tkinter as tk
+          sys.path.insert(0, "desktop")
+          import agent
+          root = tk.Tk()
+          root.geometry("400x200+100+100")
+          entry = tk.Entry(root)
+          entry.pack(pady=30)
+          root.update()
+          w,h = agent.pg.size()
+          x = entry.winfo_rootx()+20
+          y = entry.winfo_rooty()+10
+          agent.execute(agent.validate({"action":"click","x":x*1000/w,"y":y*1000/h}))
+          root.update()
+          agent.execute(agent.validate({"action":"type","text":"Finessers smoke test"}))
+          root.update()
+          assert entry.get()=="Finessers smoke test", repr(entry.get())
+          assert base64.b64decode(agent.screenshot()).startswith(bytes([255,216]))
+          try:
+              agent.validate({"action":"click","x":-1,"y":0})
+          except ValueError:
+              pass
+          else:
+              raise AssertionError("Invalid coordinate accepted")
+          root.destroy()
+          print("Desktop screenshot, click, typing and validation passed")
+          PY'
