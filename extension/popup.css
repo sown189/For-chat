@@ -2,3 +2,5 @@
 body.panel{width:auto;min-width:260px;max-width:520px}#activity{font-size:11px;color:#b5c1b2}select option{padding:5px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}button:hover:not(:disabled){filter:brightness(1.13)}
 
 #ai-settings{border:1px solid #45483d;border-radius:8px;padding:10px;margin-top:12px}#ai-consent{padding:8px;border:1px solid #c4f82b;margin-top:8px;border-radius:6px}#ai-data{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#222;padding:8px;font-size:11px}#ai-settings summary{font-weight:800;color:#c4f82b;cursor:pointer}
+
+#managed-account input[type=checkbox]{width:auto;margin-right:5px}#ai-image{display:block;margin-top:8px;border:1px solid #555}#ai-image[hidden]{display:none}#workflow-status{color:#c4f82b}
