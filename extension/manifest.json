@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Finessers — Browser Operator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "User-approved active-tab navigation and page controls.",
   "permissions": [
     "activeTab",
@@ -21,6 +21,7 @@
   },
   "optional_host_permissions": [
     "https://openrouter.ai/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://finessers-beta-git-finessers-release-staging-jabe2.vercel.app/*"
   ]
 }
