@@ -10,7 +10,7 @@ new vm.Script(read('planner.js').toString()).runInContext(scope);
 const plan=(cmd,targets)=>JSON.parse(JSON.stringify(scope.commandPlan(cmd,targets)));
 const t=[{id:0,label:'Courses',kind:'click',href:''},{id:1,label:'Search',kind:'search',href:''}];
 assert.equal(plan('click Courses',t).target.id,0);assert.equal(plan('scroll down',t).direction,'down');assert.equal(plan('search for biology',t).text,'biology');assert.ok(plan('delete files',t).error);assert.ok(plan('click unknown',t).error);
-const html=read('popup.html').toString();for(const id of ['connect','stop','capture','plan','targets','click','refresh','up','down','approve','cancel','review','proposal','command','status','screen','page','panel','activity','provider','model','api-key','clear-key','ai-preview','ai-consent','ai-data','ai-send','ai-cancel'])assert.ok(html.includes('id="'+id+'"'),id);
+const html=read('popup.html').toString();for(const id of ['connect','stop','capture','plan','targets','click','refresh','up','down','approve','cancel','review','proposal','command','status','screen','page','panel','activity','provider','model','api-key','clear-key','ai-preview','ai-consent','ai-data','ai-send','ai-cancel','managed-account','account-email','account-password','account-signin','account-signout','account-web','account-status','vision','own-key','workflow-start','workflow-end','workflow-status','ai-image'])assert.ok(html.includes('id="'+id+'"'),id);
 
 const payload=scope.plannerPayload('Please locate the Courses section',t);
 assert.equal(JSON.stringify(payload),JSON.stringify({task:'Please locate the Courses section',controls:t.map(({id,label,kind})=>({id,label,kind}))}));
@@ -24,7 +24,7 @@ const planned=await scope.requestAIPlan({provider:'openrouter',model:'openrouter
 const gem=await scope.requestAIPlan({provider:'gemini',model:'gemini-3.8-flash',key:'test-key',payload,targets:t,fetcher:async(url,opts)=>{assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');assert.equal(opts.headers['x-goog-api-key'],'test-key');return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'{"action":"click","id":0}'}]}}]})}}});assert.equal(gem.target.id,0);
 let quotaCalls=0;await assert.rejects(()=>scope.requestAIPlan({provider:'openrouter',model:'openrouter/free',key:'test-key',payload,targets:t,fetcher:async()=>{quotaCalls++;return {ok:false,status:429}}}),/quota exceeded/);assert.equal(quotaCalls,1);
 await assert.rejects(()=>scope.requestAIPlan({provider:'openrouter',model:'openrouter/auto',key:'test-key',payload,targets:t,fetcher:fake}),/free OpenRouter/);
-assert.deepEqual(m.optional_host_permissions,['https://openrouter.ai/*','https://generativelanguage.googleapis.com/*']);
+assert.deepEqual(m.optional_host_permissions,['https://openrouter.ai/*','https://generativelanguage.googleapis.com/*','https://finessers-beta-git-finessers-release-staging-jabe2.vercel.app/*']);
 console.log('FINESSERS AI planner: payload minimization, valid and invalid proposals, provider adapters and quota handling PASS (mocked provider responses).');
 
 function crc32(b){let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
