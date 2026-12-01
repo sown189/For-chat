@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "node scripts/package-extension.mjs && vite build",
+    "build": "node scripts/test-release.mjs && node scripts/package-extension.mjs && vite build",
     "preview": "vite preview",
     "api": "node server/index.js",
     "start:all": "node scripts/start-all.mjs",
@@ -13,7 +13,8 @@
     "doctor": "node scripts/doctor.mjs",
     "test:canvas-live": "node scripts/canvas-live-smoke.mjs",
     "test:e2e": "node scripts/e2e-smoke.mjs",
-    "visual:snapshots": "node scripts/visual-snapshots.mjs"
+    "visual:snapshots": "node scripts/visual-snapshots.mjs",
+    "test:release": "node scripts/test-release.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
