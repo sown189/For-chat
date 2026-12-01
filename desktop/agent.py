@@ -3,7 +3,7 @@ import base64, io, json, os, threading, time
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 import pyautogui as pg
-from openai import OpenAI
+from vision import ollama_decide
 from loop import run_loop
 
 pg.FAILSAFE = True
@@ -58,9 +58,10 @@ class App:
         if self.worker and self.worker.is_alive(): return
         task=self.task.get("1.0","end").strip()
         if not task: return
-        key=os.getenv("OPENAI_API_KEY") or simpledialog.askstring("API key","OpenAI API key (kept in memory)",show="*")
+        local=os.getenv("FINESSERS_PROVIDER")=="ollama"
+        key="local" if local else os.getenv("OPENAI_API_KEY") or simpledialog.askstring("API key","OpenAI API key (kept in memory)",show="*")
         if not key: return
-        if not messagebox.askokcancel("Screen access","Screenshots of your primary display will be sent to OpenAI. Close sensitive windows. Each proposed action requires approval. Continue?"): return
+        if not messagebox.askokcancel("Screen access","Screenshots of your primary display will be processed by the selected vision provider. Close sensitive windows. Each proposed action requires approval. Continue?"): return
         self.stop.clear(); self.button.configure(state="disabled")
         self.worker=threading.Thread(target=self.run,args=(task,key),daemon=True); self.worker.start()
     def approve(self,a):
@@ -75,8 +76,12 @@ class App:
         return bool(result and result[0]) and not self.stop.is_set()
     def run(self,task,key):
         try:
-            client=OpenAI(api_key=key,timeout=45,max_retries=0)
+            local=os.getenv("FINESSERS_PROVIDER")=="ollama"
+            if not local:
+                from openai import OpenAI
+                client=OpenAI(api_key=key,timeout=45,max_retries=0)
             def decide(task, img, history):
+                if local: return ollama_decide(task,img,history,SYSTEM)
                 response=client.chat.completions.create(model=os.getenv("FINESSERS_MODEL","gpt-4.1-mini"),response_format={"type":"json_object"},messages=[{"role":"system","content":SYSTEM},{"role":"user","content":[{"type":"text","text":json.dumps({"task":task,"recent_actions":history})},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+img}}]}])
                 return json.loads(response.choices[0].message.content)
             def act(a):
