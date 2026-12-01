@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import pyautogui as pg
 from openai import OpenAI
+from loop import run_loop
 
 pg.FAILSAFE = True
 pg.PAUSE = .25
@@ -75,19 +76,14 @@ class App:
     def run(self,task,key):
         try:
             client=OpenAI(api_key=key,timeout=45,max_retries=0)
-            history=[]
-            for i in range(40):
-                if self.stop.is_set(): break
-                img=screenshot()
-                response=client.chat.completions.create(model=os.getenv("FINESSERS_MODEL","gpt-4.1-mini"),response_format={"type":"json_object"},messages=[{"role":"system","content":SYSTEM},{"role":"user","content":[{"type":"text","text":json.dumps({"task":task,"recent_actions":history[-8:]})},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+img}}]}])
-                if self.stop.is_set(): break
-                a=validate(json.loads(response.choices[0].message.content))
-                self.say(a["action"]+": "+str(a.get("reason","")))
-                if a["action"] in {"done","blocked"}: return
-                if not self.approve(a): break
-                if self.stop.is_set(): break
-                execute(a); history.append(a); time.sleep(.6)
-            self.say("Stopped or step limit reached.")
+            def decide(task, img, history):
+                response=client.chat.completions.create(model=os.getenv("FINESSERS_MODEL","gpt-4.1-mini"),response_format={"type":"json_object"},messages=[{"role":"system","content":SYSTEM},{"role":"user","content":[{"type":"text","text":json.dumps({"task":task,"recent_actions":history})},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+img}}]}])
+                return json.loads(response.choices[0].message.content)
+            def act(a):
+                execute(a)
+                self.stop.wait(.6)
+            result=run_loop(task,screenshot,decide,validate,act,self.approve,self.stop,report=self.say)
+            self.say("Result: "+result)
         except Exception as e: self.say("Stopped: "+str(e))
         finally: self.root.after(0,lambda:self.button.configure(state="normal"))
 
