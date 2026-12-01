@@ -15,6 +15,7 @@ jobs:
       FINESSERS_OLLAMA_MODEL: qwen2.5vl:3b
       FINESSERS_VISION_TIMEOUT: '180'
       OLLAMA_NUM_PARALLEL: '1'
+      XDG_SESSION_TYPE: x11
       OLLAMA_HOST: 127.0.0.1:11434
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +25,7 @@ jobs:
       - name: Install desktop and browser dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth scrot python3-tk
+          sudo apt-get install -y xvfb xauth scrot gnome-screenshot python3-tk
           python -m pip install -r desktop/requirements.txt playwright
           python -m playwright install --with-deps chromium
           python -m py_compile desktop/agent.py desktop/vision.py desktop/browser_vision_check.py
