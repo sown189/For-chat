@@ -1,0 +1,23 @@
+name: macOS desktop build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop-macos.yml'
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r desktop/requirements.txt pyinstaller
+      - run: python -m unittest discover -s desktop -p 'test_*.py'
+      - run: pyinstaller --windowed --name Finessers desktop/agent.py
+      - run: ditto -c -k --keepParent dist/Finessers.app Finessers.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Finessers-macOS
+          path: Finessers.zip
