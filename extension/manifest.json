@@ -6,8 +6,7 @@
   "permissions": [
     "activeTab",
     "scripting",
-    "sidePanel",
-    "storage"
+    "sidePanel"
   ],
   "action": {
     "default_title": "FINESSERS. Connect tab",
