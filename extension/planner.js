@@ -35,3 +35,11 @@ async function requestAIPlan({provider,model,key,payload,targets,signal,fetcher=
  const d=await r.json(),raw=provider==='openrouter'?d.choices?.[0]?.message?.content:d.candidates?.[0]?.content?.parts?.filter(x=>!x.thought).map(x=>x.text||'').join('');
  return parseAIPlan(raw,payload.task,targets);
 }
+const MANAGED_ORIGIN='https://finessers-beta-git-finessers-release-staging-jabe2.vercel.app';
+async function managedRequest(action,body={},token='',signal,fetcher=fetch){
+ const r=await fetcher(MANAGED_ORIGIN+'/api/release',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...body}),signal,credentials:'omit',redirect:'error',cache:'no-store'});
+ let d;try{d=await r.json()}catch{throw Error('Managed AI staging is unavailable. Preview authentication or setup may be required.')}
+ if(!r.ok)throw Error(typeof d.error==='string'?d.error:'Managed request failed.');
+ return d;
+}
+function managedProposal(d,payload,targets){return parseAIPlan(JSON.stringify(d.proposal),payload.task,targets)}
