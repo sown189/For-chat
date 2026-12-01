@@ -29,14 +29,20 @@ def screenshot():
     b=io.BytesIO(); im.save(b,format="JPEG",quality=85)
     return base64.b64encode(b.getvalue()).decode()
 
-def execute(a):
+def execute(a, stop=None):
+    if stop is not None and stop.is_set(): return
     kind=a["action"]
     if kind=="click":
         w,h=pg.size(); pg.click(min(w-1,int(a["x"]*w/1000)),min(h-1,int(a["y"]*h/1000)))
     elif kind=="scroll": pg.scroll(a["amount"])
     elif kind=="key": pg.press(a["key"])
-    elif kind=="type": pg.write(a["text"],interval=.025)
-    elif kind=="wait": time.sleep(1)
+    elif kind=="type":
+        for i in range(0,len(a["text"]),8):
+            if stop is not None and stop.is_set(): return
+            pg.write(a["text"][i:i+8],interval=.025)
+    elif kind=="wait":
+        if stop is None: time.sleep(1)
+        else: stop.wait(1)
 
 class App:
     def __init__(self,root):
@@ -61,10 +67,12 @@ class App:
         local=os.getenv("FINESSERS_PROVIDER")=="ollama"
         key="local" if local else os.getenv("OPENAI_API_KEY") or simpledialog.askstring("API key","OpenAI API key (kept in memory)",show="*")
         if not key: return
-        if not messagebox.askokcancel("Screen access","Screenshots of your primary display will be processed by the selected vision provider. Close sensitive windows. Each proposed action requires approval. Continue?"): return
+        if not messagebox.askokcancel("Screen access","Screenshots of your primary display will be processed by the selected vision provider. Close sensitive windows. Input actions require approval; waiting is automatic. Continue?"): return
         self.stop.clear(); self.button.configure(state="disabled")
         self.worker=threading.Thread(target=self.run,args=(task,key),daemon=True); self.worker.start()
     def approve(self,a):
+        # Only waiting is intrinsically non-mutating on an unrestricted desktop.
+        if a["action"]=="wait": return not self.stop.is_set()
         event=threading.Event(); result=[]
         def ask():
             if not self.stop.is_set():
@@ -85,7 +93,7 @@ class App:
                 response=client.chat.completions.create(model=os.getenv("FINESSERS_MODEL","gpt-4.1-mini"),response_format={"type":"json_object"},messages=[{"role":"system","content":SYSTEM},{"role":"user","content":[{"type":"text","text":json.dumps({"task":task,"recent_actions":history})},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+img}}]}])
                 return json.loads(response.choices[0].message.content)
             def act(a):
-                execute(a)
+                execute(a,self.stop)
                 self.stop.wait(.6)
             result=run_loop(task,screenshot,decide,validate,act,self.approve,self.stop,report=self.say)
             self.say("Result: "+result)
