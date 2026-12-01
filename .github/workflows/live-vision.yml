@@ -1,0 +1,57 @@
+name: Live vision browser test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/live-vision.yml'
+permissions:
+  contents: read
+jobs:
+  live-vision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FINESSERS_PROVIDER: ollama
+      FINESSERS_OLLAMA_MODEL: qwen2.5vl:3b
+      FINESSERS_VISION_TIMEOUT: '180'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_HOST: 127.0.0.1:11434
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install desktop and browser dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth scrot python3-tk
+          python -m pip install -r desktop/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+          python -m py_compile desktop/agent.py desktop/vision.py desktop/browser_vision_check.py
+      - name: Install and start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > ollama.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags
+          ollama pull "$FINESSERS_OLLAMA_MODEL"
+          ollama list
+      - name: Run unscripted browser task
+        run: |
+          set -o pipefail
+          touch ~/.Xauthority
+          xvfb-run -a -s "-screen 0 1280x900x24" python desktop/browser_vision_check.py 2>&1 | tee live-vision-results.txt
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-vision-evidence
+          path: |
+            live-browser-result.png
+            live-vision-results.txt
+            ollama.log
+          if-no-files-found: warn
+          retention-days: 3
