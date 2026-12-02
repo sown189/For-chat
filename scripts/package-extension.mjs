@@ -28,8 +28,10 @@ assert.deepEqual(m.optional_host_permissions,['https://openrouter.ai/*','https:/
 console.log('FINESSERS AI planner: payload minimization, valid and invalid proposals, provider adapters and quota handling PASS (mocked provider responses).');
 
 function crc32(b){let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
+function makeZip(prefix){
 const local=[],central=[];let offset=0;
-for(const n of names){const name=Buffer.from('finessers-chrome/'+n),data=read(n),crc=crc32(data);const l=Buffer.alloc(30);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt16LE(33,12);l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);l.writeUInt32LE(data.length,22);l.writeUInt16LE(name.length,26);
+for(const n of names){const name=Buffer.from(prefix+n),data=read(n),crc=crc32(data);const l=Buffer.alloc(30);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt16LE(33,12);l.writeUInt32LE(crc,14);l.writeUInt32LE(data.length,18);l.writeUInt32LE(data.length,22);l.writeUInt16LE(name.length,26);
 const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(33,14);c.writeUInt32LE(crc,16);c.writeUInt32LE(data.length,20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(name.length,28);c.writeUInt32LE(offset,42);local.push(l,name,data);central.push(c,name);offset+=l.length+name.length+data.length}
 const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(names.length,8);end.writeUInt16LE(names.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
-fs.mkdirSync('public',{recursive:true});fs.writeFileSync('public/Finessers-Chrome-Operator.zip',Buffer.concat([...local,cd,end]));console.log('FINESSERS extension: manifest, syntax, command tests PASS; ZIP packaged.');
+return Buffer.concat([...local,cd,end]);}
+fs.mkdirSync('public',{recursive:true});fs.writeFileSync('public/Finessers-Chrome-Operator.zip',makeZip('finessers-chrome/'));fs.mkdirSync('release/artifacts',{recursive:true});fs.writeFileSync('release/artifacts/Finessers-Store-Candidate.zip',makeZip(''));console.log('FINESSERS extension: manifest, syntax, command tests PASS; unpacked installer and root-manifest store candidate ZIP packaged.');
